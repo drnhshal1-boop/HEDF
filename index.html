@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محتوى هادف - الفهرس الشامل</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Alpine.js (للتفاعلات السريعة) -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .drawer-mask { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="appData()">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-br from-indigo-600 to-blue-700 pt-10 pb-20 px-6 rounded-b-[40px] shadow-lg relative overflow-hidden">
+        <div class="relative z-10 max-w-lg mx-auto flex justify-between items-center mb-8">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-white/10 backdrop-blur-xl rounded-[22px] flex items-center justify-center border border-white/20 shadow-xl">
+                    <i data-lucide="send" class="w-7 h-7 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black text-white leading-none mb-1">محتوى هادف</h1>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                        <p class="text-sm text-blue-100/80 font-medium tracking-wide">الفهرس الشامل للخدمات</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="relative max-w-lg mx-auto z-10">
+            <i data-lucide="search" class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+            <input type="text" x-model="searchQuery" placeholder="ابحث عن خدمة..." class="w-full bg-white/95 border-none rounded-2xl py-4 pr-12 pl-4 shadow-xl focus:ring-2 focus:ring-blue-400 text-slate-800 placeholder:text-slate-400">
+        </div>
+    </header>
+
+    <!-- Categories -->
+    <nav class="max-w-lg mx-auto -mt-8 px-6 relative z-20">
+        <div class="bg-white rounded-3xl p-2 shadow-xl flex gap-2 overflow-x-auto no-scrollbar">
+            <template x-for="cat in categories" :key="cat.id">
+                <button @click="selectedCategory = cat.id" :class="selectedCategory === cat.id ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 min-w-[90px] py-3 px-2 rounded-2xl flex flex-col items-center gap-1 transition-all">
+                    <i :data-lucide="cat.icon" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold" x-text="cat.name"></span>
+                </button>
+            </template>
+        </div>
+    </nav>
+
+    <!-- Services List -->
+    <main class="max-w-lg mx-auto px-6 pt-8 pb-32">
+        <div class="grid grid-cols-1 gap-4">
+            <template x-for="service in filteredServices" :key="service.id">
+                <div @click="openService(service)" class="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all active:scale-[0.98]">
+                    <div :class="service.color" class="w-14 h-14 rounded-2xl flex items-center justify-center text-white shrink-0">
+                        <i :data-lucide="service.icon" class="w-7 h-7"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-bold text-slate-800 truncate mb-0.5" x-text="service.title"></h3>
+                        <p class="text-xs text-slate-500 line-clamp-1" x-text="service.description"></p>
+                    </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5 text-slate-300"></i>
+                </div>
+            </template>
+        </div>
+    </main>
+
+    <!-- Drawer (Service Details) -->
+    <div x-show="openDrawer" class="fixed inset-0 z-[100] flex flex-col justify-end">
+        <div class="fixed inset-0 bg-black/40 backdrop-blur-sm drawer-mask" @click="openDrawer = false"></div>
+        <div x-show="openDrawer" x-transition:enter="transition ease-out duration-300 transform" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full" class="relative bg-white rounded-t-[40px] shadow-2xl max-w-lg mx-auto w-full h-[75vh] flex flex-col">
+            <div class="w-full flex justify-center pt-3 pb-2" @click="openDrawer = false">
+                <div class="w-12 h-1.5 bg-slate-200 rounded-full"></div>
+            </div>
+            <div class="flex-1 overflow-y-auto px-8 pb-10">
+                <div x-show="currentService" class="mt-4">
+                    <div :class="currentService?.color" class="w-20 h-20 rounded-[28px] flex items-center justify-center text-white shadow-xl mb-6">
+                        <template x-if="currentService"><i :data-lucide="currentService.icon" class="w-10 h-10"></i></template>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-900 mb-4" x-text="currentService?.title"></h2>
+                    <div class="bg-slate-50 p-6 rounded-[32px] border border-slate-100 text-slate-600 text-sm leading-relaxed mb-6" x-text="currentService?.description"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-emerald-50 p-4 rounded-3xl border border-emerald-100 text-center">
+                            <span class="block text-[10px] text-emerald-600 font-bold">التنفيذ</span>
+                            <span class="text-xs font-bold">فوري</span>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-3xl border border-blue-100 text-center">
+                            <span class="block text-[10px] text-blue-600 font-bold">الدعم</span>
+                            <span class="text-xs font-bold">مباشر 24/7</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t border-slate-100 bg-white flex gap-3">
+                <template x-if="currentService?.details_link">
+                    <a :href="currentService.details_link" target="_blank" class="flex-1 py-4 bg-slate-100 text-slate-700 font-bold rounded-2xl text-center">التفاصيل</a>
+                </template>
+                <a :href="currentService?.order_link" target="_blank" class="flex-[2] py-4 bg-blue-600 text-white font-bold rounded-2xl text-center shadow-lg shadow-blue-200">اطلب الآن</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-slate-100 z-50">
+        <div class="max-w-lg mx-auto flex justify-around p-3 pb-6">
+            <button class="flex flex-col items-center gap-1 text-blue-600"><i data-lucide="grid" class="w-6 h-6"></i><span class="text-[10px] font-bold">الرئيسية</span></button>
+            <a href="https://t.me/trusthedf" target="_blank" class="flex flex-col items-center gap-1 text-slate-400"><i data-lucide="shield-check" class="w-6 h-6"></i><span class="text-[10px] font-bold">الضمان</span></a>
+            <a href="https://t.me/B_B_A_W" target="_blank" class="flex flex-col items-center gap-1 -mt-8"><div class="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-white shadow-xl ring-8 ring-white"><i data-lucide="message-square" class="w-7 h-7"></i></div><span class="text-[10px] font-bold text-slate-800 mt-1">تواصل</span></a>
+            <a href="https://t.me/H_E_D_F/623" target="_blank" class="flex flex-col items-center gap-1 text-slate-400"><i data-lucide="sparkles" class="w-6 h-6"></i><span class="text-[10px] font-bold">مجاني</span></a>
+            <a href="https://t.me/H_A_DFBOT" target="_blank" class="flex flex-col items-center gap-1 text-slate-400"><i data-lucide="bot" class="w-6 h-6"></i><span class="text-[10px] font-bold">البوت</span></a>
+        </div>
+    </div>
+
+    <script>
+        function appData() {
+            return {
+                searchQuery: '',
+                selectedCategory: 'all',
+                openDrawer: false,
+                currentService: null,
+                categories: [
+                    { id: 'all', name: 'الكل', icon: 'grid' },
+                    { id: 'telegram', name: 'تيليجرام', icon: 'send' },
+                    { id: 'ai', name: 'ذكاء اصطناعي', icon: 'bot' },
+                    { id: 'financial', name: 'مالية وعامة', icon: 'wallet' }
+                ],
+                services: [
+                    { id: 'tg-premium', title: 'تفعيل تيليجرام المميز (Premium)', description: 'احصل على ميزات حصرية: سرعة مضاعفة في التحميل، رفع ملفات بحجم أكبر، تحويل الصوت إلى نص، وشارة التوثيق بجانب اسمك.', icon: 'star', category: 'telegram', order_link: 'https://t.me/B_B_A_W', details_link: 'https://t.me/H_E_D_F/5237', color: 'bg-blue-500' },
+                    { id: 'tg-stars', title: 'شحن نجوم تيليجرام (Stars)', description: 'العملة الافتراضية الجديدة داخل تيليجرام؛ استخدمها لدعم صناع المحتوى، شراء المنتجات الرقمية، وإرسال الهدايا المميزة.', icon: 'zap', category: 'telegram', order_link: 'https://t.me/B_B_A_W', details_link: 'https://t.me/H_E_D_F/3108', color: 'bg-yellow-500' },
+                    { id: 'tg-boosts', title: 'تعزيز القنوات والمجموعات (Boosts)', description: 'ارفع مستوى قناتك لتتمكن من نشر الستوري، تخصيص خلفية القناة، واستخدام الرموز التعبيرية المخصصة.', icon: 'sparkles', category: 'telegram', order_link: 'https://t.me/B_B_A_W', details_link: 'https://t.me/H_E_D_F/5214', color: 'bg-purple-500' },
+                    { id: 'tg-profits', title: 'سحب أرباح القنوات وتحويل العملات', description: 'حول أرباح قناتك من عملة TON أو النجوم إلى كاش أو USDT بعمولة رمزية جداً.', icon: 'wallet', category: 'telegram', order_link: 'https://t.me/B_B_A_W', color: 'bg-emerald-500' },
+                    { id: 'ai-chatgpt', title: 'اشتراك ChatGPT Plus', description: 'الوصول إلى أحدث نماذج الذكاء الاصطناعي (GPT-4o) وتحليل البيانات المتقدم بأسعار مخفضة جداً.', icon: 'bot', category: 'ai', order_link: 'https://t.me/B_B_A_W', color: 'bg-teal-600' },
+                    { id: 'ai-canva', title: 'Canva Pro (الاحترافي)', description: 'افتح جميع أدوات التصميم، الصور، والقوالب المدفوعة لتصمم باحترافية وسهولة.', icon: 'palette', category: 'ai', order_link: 'https://t.me/B_B_A_W', details_link: 'https://t.me/H_E_D_F/5213', color: 'bg-pink-500' },
+                    { id: 'fin-crypto', title: 'تداول العملات الرقمية', description: 'بيع وشراء العملات الرقمية (USDT وغيرها) مع توفير خدمة التحويلات الدولية لأي مكان.', icon: 'bitcoin', category: 'financial', order_link: 'https://t.me/B_B_A_W', color: 'bg-orange-500' }
+                ],
+                get filteredServices() {
+                    return this.services.filter(s => {
+                        const matchesCat = this.selectedCategory === 'all' || s.category === this.selectedCategory;
+                        const matchesSearch = s.title.includes(this.searchQuery) || s.description.includes(this.searchQuery);
+                        return matchesCat && matchesSearch;
+                    });
+                },
+                openService(service) {
+                    this.currentService = service;
+                    this.openDrawer = true;
+                    setTimeout(() => lucide.createIcons(), 10);
+                },
+                init() {
+                    lucide.createIcons();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
